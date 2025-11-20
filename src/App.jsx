@@ -8,7 +8,7 @@ const productsData = [
     id: 1,
     name: 'Hamburguesa Clásica',
     description: 'Jugosa carne de res, lechuga fresca,Papa hilo y nuestra salsas especiales',
-      productId: 4,
+    price: 6.00,
     category: 'Hamburguesas de Carne',
     image: 'https://i.pinimg.com/736x/c3/0a/f6/c30af6ca108245b91e171ab6ce6c50e2.jpg',
     rating: 4.8
@@ -17,7 +17,7 @@ const productsData = [
     id: 2,
     name: 'Hamburguesa Royal',
     description: 'Jugosa carne de res, Huevo, papa frita, lechuga fresca y nuestra salsas especiales ',
-      productId: 19,
+    price: 7.00,
     category: 'Hamburguesas de Carne',
     image: 'https://i.pinimg.com/736x/f2/18/49/f21849411b88b1901af9bb3f25f2c57c.jpg',
     rating: 4.9
@@ -26,7 +26,7 @@ const productsData = [
     id: 3,
     name: 'Hamburguesa Royal Cheese',
     description: 'Jugosa carne de res, Huevo,queso, papa frita, lechuga fresca y nuestra salsas especiales ',
-      productId: 23,
+    price: 8.00,
     category: 'Hamburguesas de Carne',
     image: 'https://i.pinimg.com/736x/a6/3f/ca/a63fca36ddc63231e4820d9232f58305.jpg',
     rating: 4.9
@@ -35,7 +35,7 @@ const productsData = [
     id: 4,
     name: 'Hamburguesa Extrema',
     description: 'Jugosa carne de res, Huevo, queso, tocino, chorizo, jamón, papa frita, lechuga fresca y nuestra salsas especiales ',
-      productId: 45,
+    price: 12.00,
     category: 'Hamburguesas de Carne',
     image: 'https://i.pinimg.com/736x/f9/77/26/f97726ff21ea69c2d411572964ffb44d.jpg',
     rating: 5.0
@@ -547,15 +547,14 @@ function App() {
 
   // Funciones del carrito
   const addToCart = (product) => {
-    setCart(prevCart => {
-      const existingItem = prevCart.find(item => item.id === product.id);
-      if (existingItem) {
-        return prevCart.map(item =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...prevCart, { ...product, quantity: 1 }];
-    });
+    const existingItem = cart.find(item => item.id === product.id);
+    if (existingItem) {
+      setCart(cart.map(item =>
+        item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+      ));
+    } else {
+      setCart([...cart, { ...product, quantity: 1 }]);
+    }
   };
 
   const removeFromCart = (id) => {
