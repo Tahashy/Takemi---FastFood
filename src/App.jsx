@@ -67,6 +67,15 @@ const productsData = [
     image: 'https://i.pinimg.com/736x/1a/1c/aa/1a1caab1562a93abb462bc4ff8ab877f.jpg',
     rating: 4.6
   },
+  {
+    id: 50,
+    name: 'Hamburguesa Doble Takemi',
+    description: 'Dos Carnes artesanales, queso, jamón y huevo, papa frita, lechuga fresca y nuestra salsas especiales',
+    price: 14.00,
+    category: 'Hamburguesas de Carne',
+    image: 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=800&h=600&fit=crop',
+    rating: 4.6
+  },
 
   // HAMBURGUESAS DE POLLO
   {
@@ -520,10 +529,10 @@ const carouselSlides = [
   },
   {
     id: 4,
-    title: 'Combo Takemi',
+    title: 'Combo Familiar Takemi',
     description: '2 Hamburguesas Royal + Porcion de Papas + 1 Gaseosas Pepsi 1L. ¡Perfecto para compartir!',
     price: 25.00,
-    image: 'https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=800&h=600&fit=crop',
+    image: 'https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=500&h=400&fit=crop',
     buttonText: '¡Ordenar Ahora!'
   }
 ];
