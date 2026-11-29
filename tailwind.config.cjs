@@ -7,9 +7,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        ninja: ['Shojumaru', 'cursive', 'sans-serif'],
+        brush: ['"Permanent Marker"', 'cursive', 'sans-serif'],
+        kanji: ['"Yuji Boku"', 'serif'],
         pacifico: ['Pacifico', 'cursive'],
       },
     },
   },
   plugins: [],
-}
+};

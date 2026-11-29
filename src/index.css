@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Shojumaru&family=Yuji+Boku&family=Permanent+Marker&family=Pacifico&family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,4 +6,36 @@
 
 body {
   font-family: 'Inter', sans-serif;
+}
+
+/* Tipografía Ninja & Pincel Japonés (Estilo Takemi) */
+.font-ninja {
+  font-family: 'Shojumaru', cursive, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-kanji {
+  font-family: 'Yuji Boku', serif;
+}
+
+.font-brush {
+  font-family: 'Permanent Marker', cursive, sans-serif;
+}
+
+/* Efectos de relieve y sombra tipo samurai/ninja */
+.text-ninja-shadow {
+  text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.85), 0 0 12px rgba(220, 38, 38, 0.4);
+}
+
+.text-ninja-gold {
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.8), 0 0 10px rgba(245, 158, 11, 0.4);
+}
+
+/* Utilidad para ocultar barras de scroll táctiles en móvil */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
