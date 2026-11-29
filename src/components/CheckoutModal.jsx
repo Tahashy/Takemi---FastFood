@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   X, Truck, ShoppingBag, UtensilsCrossed, CheckCircle2, AlertCircle, Loader2, 
-  Send, Phone, MapPin, User, FileText, DollarSign, Smartphone
+  Send, Phone, MapPin, User, FileText, DollarSign, Smartphone, Clock
 } from 'lucide-react';
 import { registrarPedidoSupabase, obtenerSalasYMesas } from '../services/pedidosService';
+import { verificarHorarioAtencion } from '../services/horarioService';
 
 export default function CheckoutModal({ isOpen, onClose, cart, clearCart, total }) {
   const [step, setStep] = useState('form'); // 'form' | 'submitting' | 'success'
@@ -24,6 +25,9 @@ export default function CheckoutModal({ isOpen, onClose, cart, clearCart, total 
   });
   const [errorMsg, setErrorMsg] = useState('');
   const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
+
+  // Verificación en tiempo real del horario oficial (6:30 PM - 12:00 AM)
+  const estadoHorario = verificarHorarioAtencion();
 
   // Cargar salas y mesas activas desde Supabase y resetear estado al abrir el modal
   useEffect(() => {
@@ -77,6 +81,13 @@ export default function CheckoutModal({ isOpen, onClose, cart, clearCart, total 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Verificación de horario de atención oficial (6:30 PM a 12:00 AM)
+    const horarioActual = verificarHorarioAtencion();
+    if (!horarioActual.estaAbierto) {
+      setErrorMsg(horarioActual.mensaje || 'En este momento nuestra cocina se encuentra fuera de horario (Atendemos de Miércoles a Domingo de 6:30 PM a 12:00 AM).');
+      return;
+    }
 
     // En Delivery y Para Llevar el nombre y teléfono son obligatorios
     if (tipo !== 'mesa') {
@@ -315,6 +326,30 @@ export default function CheckoutModal({ isOpen, onClose, cart, clearCart, total 
           /* Formulario de Checkout */
           <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
             
+            {/* Aviso de Horario Fuera de Servicio */}
+            {!estadoHorario.estaAbierto && (
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-4 text-amber-950 shadow-sm space-y-2">
+                <div className="flex items-center gap-2 font-bold text-sm text-amber-900">
+                  <Clock size={18} className="text-amber-600 shrink-0" />
+                  <span>Nuestra Cocina Abre a las 6:30 PM</span>
+                </div>
+                <p className="text-xs text-amber-800 leading-relaxed font-medium">
+                  {estadoHorario.mensaje}
+                </p>
+                <div className="pt-1">
+                  <a
+                    href="https://wa.me/51920214837?text=Hola%20Takemi%20FastFood!%20Deseo%20hacer%20una%20consulta%20sobre%20pedidos"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-3 py-1.5 rounded-xl transition"
+                  >
+                    <Phone size={13} />
+                    <span>Consultar por WhatsApp (+51 920 214 837)</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
             {errorMsg && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-xs flex items-start gap-2 shadow-sm">
                 <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-600" />
@@ -643,13 +678,22 @@ export default function CheckoutModal({ isOpen, onClose, cart, clearCart, total 
 
               <button
                 type="submit"
-                disabled={step === 'submitting'}
-                className="w-full bg-gradient-to-r from-red-600 via-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white py-3.5 px-4 rounded-2xl font-ninja tracking-wider transition flex items-center justify-center gap-2 shadow-lg shadow-red-500/25 disabled:opacity-50 text-sm active:scale-95 border border-amber-300/30"
+                disabled={step === 'submitting' || !estadoHorario.estaAbierto}
+                className={`w-full py-3.5 px-4 rounded-2xl font-ninja tracking-wider transition flex items-center justify-center gap-2 text-sm border ${
+                  !estadoHorario.estaAbierto
+                    ? 'bg-gray-100 text-gray-500 border-gray-300 cursor-not-allowed shadow-none'
+                    : 'bg-gradient-to-r from-red-600 via-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white shadow-lg shadow-red-500/25 active:scale-95 border-amber-300/30'
+                } disabled:opacity-75`}
               >
                 {step === 'submitting' ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />
                     <span>Conectando con el POS...</span>
+                  </>
+                ) : !estadoHorario.estaAbierto ? (
+                  <>
+                    <Clock size={18} className="text-gray-400" />
+                    <span>Cerrado (Atención: 6:30 PM - 12:00 AM)</span>
                   </>
                 ) : (
                   <>

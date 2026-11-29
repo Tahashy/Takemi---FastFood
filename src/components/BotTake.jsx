@@ -4,6 +4,7 @@ import {
   HelpCircle, RefreshCw, ChevronRight, Check, ArrowRight, 
   Phone, Users, User, Flame, Plus, Trash2, GlassWater, Beef
 } from 'lucide-react';
+import { verificarHorarioAtencion } from '../services/horarioService';
 
 /**
  * Renderizador de texto limpio: transforma negritas y destacados sin que nunca
@@ -511,8 +512,12 @@ export default function BotTake({
 
       // 📍 UBICACIÓN Y HORARIOS
       case 'location': {
+        const hStatus = verificarHorarioAtencion();
         setMessages(prev => [...prev, { id: Date.now(), sender: 'user', text: '📍 Horario y Ubicación', time: 'Ahora' }]);
-        addBotMessage('', { infoGuide: 'location' });
+        const extraDesc = hStatus.estaAbierto 
+          ? '¡Estamos **abiertos ahora mismo** y recibiendo pedidos directos al POS!'
+          : `**Aviso importante:** ${hStatus.mensaje}`;
+        addBotMessage(`Aquí tienes toda nuestra información oficial:\n\n${extraDesc}`, { infoGuide: 'location' });
         break;
       }
 
@@ -582,13 +587,27 @@ export default function BotTake({
     }
 
     // 6. Ubicación y Horarios
-    if (q.includes('donde') || q.includes('direccion') || q.includes('ubicacion') || q.includes('horario') || q.includes('hora') || q.includes('abierto') || q.includes('telefono')) {
+    if (q.includes('donde') || q.includes('direccion') || q.includes('ubicacion') || q.includes('horario') || q.includes('hora') || q.includes('abierto') || q.includes('abren') || q.includes('cerrado') || q.includes('cierran') || q.includes('telefono')) {
       handleAction('location');
       return;
     }
 
-    // 6. Pedido y Checkout
+    // 7. Pedido y Checkout
     if (q.includes('pedir') || q.includes('cuenta') || q.includes('pagar') || q.includes('delivery') || q.includes('mesa') || q.includes('finalizar') || q.includes('listo')) {
+      const hStatus = verificarHorarioAtencion();
+      if (!hStatus.estaAbierto) {
+        addBotMessage(
+          `🔴 **Nuestra cocina se encuentra fuera de horario de pedidos.**\n\n${hStatus.mensaje}\n\nPuedes tener listo tu pedido en el carrito o escribirnos a nuestro WhatsApp (+51 920 214 837) para cualquier consulta previa.`,
+          {
+            quickOptions: [
+              { label: '📍 Ver Horario Oficial', action: 'location' },
+              { label: '🛒 Ver mi Carrito', action: 'open_cart' }
+            ]
+          }
+        );
+        return;
+      }
+
       if (cartCount > 0) {
         addBotMessage(
           `¡Perfecto! Tienes ${cartCount} platos listos en tu carrito por un total de S/. ${cartTotal.toFixed(2)}. Toca el botón verde abajo para elegir tu Mesa o ingresar tus datos de Delivery:`,
@@ -772,12 +791,21 @@ export default function BotTake({
                   <span className="font-ninja text-amber-400 font-bold ml-1.5">S/. {cartTotal.toFixed(2)}</span>
                 </div>
               </div>
-              <button
-                onClick={() => handleAction('open_checkout')}
-                className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white px-3 py-1.5 rounded-xl font-ninja text-xs tracking-wider transition shadow-md hover:scale-105 active:scale-95"
-              >
-                🚀 Pedir Ya
-              </button>
+              {(() => {
+                const hStatus = verificarHorarioAtencion();
+                return (
+                  <button
+                    onClick={() => handleAction('open_checkout')}
+                    className={`px-3 py-1.5 rounded-xl font-ninja text-xs tracking-wider transition shadow-md active:scale-95 ${
+                      !hStatus.estaAbierto
+                        ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                        : 'bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white hover:scale-105'
+                    }`}
+                  >
+                    {!hStatus.estaAbierto ? '🕒 Ver Horario' : '🚀 Pedir Ya'}
+                  </button>
+                );
+              })()}
             </div>
           )}
 
@@ -1113,7 +1141,20 @@ export default function BotTake({
                         <Clock size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
                         <div>
                           <span className="font-bold text-white block">Horario de Atención</span>
-                          <span className="text-zinc-300">Miércoles a Domingo de 6:30 PM a 12:00 AM (Medianoche)</span>
+                          <span className="text-zinc-300 block">Miércoles a Domingo de 6:30 PM a 12:00 AM (Medianoche)</span>
+                          {(() => {
+                            const hStatus = verificarHorarioAtencion();
+                            return hStatus.estaAbierto ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md mt-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                ¡Abierto ahora! Tomando pedidos
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-md mt-1.5">
+                                🔴 Cerrado ahora • Abre 6:30 PM
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -1178,12 +1219,28 @@ export default function BotTake({
                           );
                         })}
                       </div>
-                      <button
-                        onClick={() => handleAction('open_checkout')}
-                        className="w-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white py-2.5 px-4 rounded-xl font-ninja text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/40 hover:scale-102 transition"
-                      >
-                        <span>🚀 Finalizar Pedido (Mesa / Delivery)</span>
-                      </button>
+                      {(() => {
+                        const hStatus = verificarHorarioAtencion();
+                        return (
+                          <button
+                            onClick={() => handleAction('open_checkout')}
+                            className={`w-full py-2.5 px-4 rounded-xl font-ninja text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg transition ${
+                              !hStatus.estaAbierto
+                                ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-900/40'
+                                : 'bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-emerald-900/40 hover:scale-102'
+                            }`}
+                          >
+                            {!hStatus.estaAbierto ? (
+                              <>
+                                <Clock size={16} />
+                                <span>Ver Horario y Pedido</span>
+                              </>
+                            ) : (
+                              <span>🚀 Finalizar Pedido (Mesa / Delivery)</span>
+                            )}
+                          </button>
+                        );
+                      })()}
                     </div>
                   )}
 

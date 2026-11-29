@@ -9,6 +9,7 @@ import ModalPersonalizarProducto from './components/ModalPersonalizarProducto';
 import BotTake from './components/BotTake';
 import { obtenerMenuCompleto, obtenerImagenFallback } from './services/pedidosService';
 import { supabase, RESTAURANTE_ID } from './lib/supabaseClient';
+import { verificarHorarioAtencion } from './services/horarioService';
 
 // Datos de productos actualizados
 const productsData = [
@@ -637,6 +638,17 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Estado del Horario Oficial (6:30 PM a 12:00 AM)
+  const [horarioStatus, setHorarioStatus] = useState(verificarHorarioAtencion());
+
+  useEffect(() => {
+    // Actualizar estado de horario cada 30 segundos de forma reactiva
+    const timer = setInterval(() => {
+      setHorarioStatus(verificarHorarioAtencion());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Cargar productos directamente desde Supabase
   const cargarMenu = async (silent = false) => {
     try {
@@ -849,10 +861,17 @@ function App() {
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Pedidos directos al POS
-            </span>
+            {horarioStatus.estaAbierto ? (
+              <span className="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                🟢 Cocina Abierta • Pedidos al POS
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                <Clock size={11} className="text-amber-400 shrink-0" />
+                🔴 Cocina Cerrada • Pedidos de 6:30 PM a 12:00 AM
+              </span>
+            )}
             <a 
               href="https://wa.me/51920214837" 
               target="_blank" 
@@ -959,8 +978,11 @@ function App() {
               <a href="#menu" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-zinc-200 hover:bg-zinc-900 hover:text-amber-400 text-sm tracking-wider">Menú</a>
               <a href="#promociones" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-amber-400 hover:bg-zinc-900 text-sm tracking-wider">🔥 Promociones</a>
               <a href="#contacto" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-zinc-200 hover:bg-zinc-900 hover:text-amber-400 text-sm tracking-wider">Contacto</a>
-              <div className="pt-2 px-4 text-xs text-zinc-400 font-sans">
-                📍 Calle Sapiola 1776, La Esperanza
+              <div className="pt-2 px-4 text-xs font-sans space-y-1">
+                <div className="text-zinc-400">📍 Calle Sapiola 1776, La Esperanza</div>
+                <div className={horarioStatus.estaAbierto ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>
+                  {horarioStatus.estaAbierto ? "🟢 Cocina Abierta (Hasta 12:00 AM)" : "🔴 Cerrado (Pedidos de 6:30 PM a 12:00 AM)"}
+                </div>
               </div>
             </div>
           )}
@@ -1628,16 +1650,40 @@ function App() {
                 </div>
                 <p className="text-gray-400 text-[11px]">* Precios netos incluyen todos los impuestos</p>
 
+                {/* Banner de Horario en Carrito */}
+                {!horarioStatus.estaAbierto && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-amber-950 text-xs flex items-start gap-2">
+                    <Clock size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold block text-amber-900">Cocina fuera de horario</span>
+                      <span className="text-[11px] text-amber-800 leading-tight block mt-0.5">{horarioStatus.mensaje}</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2 pt-1">
                   <button
                     onClick={() => {
                       setIsCartOpen(false);
                       setIsCheckoutOpen(true);
                     }}
-                    className="w-full bg-gradient-to-r from-red-600 via-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white py-3.5 rounded-2xl font-ninja tracking-wider transition flex items-center justify-center space-x-2 shadow-lg shadow-red-500/30 text-sm active:scale-95 border border-amber-300/30"
+                    className={`w-full py-3.5 rounded-2xl font-ninja tracking-wider transition flex items-center justify-center space-x-2 text-sm active:scale-95 border ${
+                      !horarioStatus.estaAbierto
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-400 shadow-md'
+                        : 'bg-gradient-to-r from-red-600 via-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white shadow-lg shadow-red-500/30 border-amber-300/30'
+                    }`}
                   >
-                    <CheckCircle2 size={18} />
-                    <span>Confirmar Pedido</span>
+                    {!horarioStatus.estaAbierto ? (
+                      <>
+                        <Clock size={18} />
+                        <span>Ver Horario y Pedido</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={18} />
+                        <span>Confirmar Pedido</span>
+                      </>
+                    )}
                   </button>
 
                   <button
